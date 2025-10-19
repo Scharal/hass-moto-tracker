@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Moto Tracker</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <style>
+    html, body, #map { height: 100%; margin: 0; }
+    #upload {
+      position: absolute; top: 10px; left: 10px;
+      z-index: 1000; background: white;
+      padding: 5px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+  <div id="upload">
+    <input type="file" id="fileInput" accept=".gpx" />
+    <button onclick="uploadFile()">Importer GPX</button>
+  </div>
+  <div id="map"></div>
+
+  <script>
+    const map = L.map('map').setView([46.8, 2.5], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18
+    }).addTo(map);
+
+    async function loadTracks() {
+      const res = await fetch("/api/moto_tracker/list");
+      const files = await res.json();
+      for (const f of files) {
+        const resp = await fetch(`/api/moto_tracker/raw/${f}`);
+        const text = await resp.text();
+        const xml = new DOMParser().parseFromString(text, "text/xml");
+        const pts = xml.querySelectorAll("trkpt");
+        const coords = Array.from(pts).map(p => [parseFloat(p.getAttribute("lat")), parseFloat(p.getAttribute("lon"))]);
+        L.polyline(coords, { color: "red", weight: 3, opacity: 0.8 }).addTo(map);
+      }
+    }
+
+    async function uploadFile() {
+      const file = document.getElementById("fileInput").files[0];
+      if (!file) return alert("Choisis un fichier GPX !");
+      const form = new FormData();
+      form.append("file", file);
+      await fetch("/api/moto_tracker/upload", { method: "POST", body: form });
+      loadTracks();
+    }
+
+    loadTracks();
+  </script>
+</body>
+</html>

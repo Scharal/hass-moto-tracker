@@ -1,0 +1,3 @@
+upload_gpx:
+  name: Upload GPX
+  description: Importer un fichier GPX dans Moto Tracker
